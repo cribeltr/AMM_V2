@@ -91,3 +91,15 @@ npm test          # logic.test.js + build + ui.smoke.js (requiere jsdom)
 
 La documentación original del proyecto (brief, especificación funcional, esquema
 de datos, prototipos y árbol de decisión) está en `docs/`.
+
+## App independiente: Gestión de Pendientes · Equipos Médicos
+
+`pendientes_equipos.html` es una **segunda app autónoma**, enfocada solo en la
+cola de pendientes, en un único archivo (sin librerías ni red). Incluye cuatro
+vistas (Tabla con ficha expandible, Tablero kanban con arrastre, Calendario y
+Carga), KPIs clicables, recordatorio de vencidos, filtros/búsqueda, formulario
+con autocompletado por inventario y plantillas de tareas por tipo, acciones
+masivas, y **exportación a `.xlsx` construida a mano** (OOXML + ZIP con CRC32,
+sin SheetJS), CSV con BOM UTF-8 y JSON. Persiste en `localStorage`
+(`pendientes_equipos`) con `try/catch` y semilla embebida. Se abre con doble
+clic. Pruebas en `test/pendientes.smoke.js`.

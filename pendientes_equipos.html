@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Pendientes · Equipos Médicos</title>
+<style>
+/* ===================== Diseño (claro, sobrio, acento teal) ===================== */
+:root{
+  --bg:#f4f6f7; --surface:#fff; --surface-2:#f7fafa; --line:#e1e7e9; --line-2:#cdd7d9;
+  --ink:#15282b; --ink-soft:#46595d; --muted:#7c8c8f;
+  --teal:#0e7c86; --teal-d:#0b626a; --teal-soft:#e3f0f1; --teal-tint:#f0f7f7;
+  --venc:#c0392b; --venc-bg:#fbeae8; --venc-line:#f1c9c4;
+  --hoy:#bd7411; --hoy-bg:#fbf1df; --hoy-line:#eedcb4;
+  --vig:#1f9d57; --vig-bg:#e8f5ed; --vig-line:#c3e6cf;
+  --comp:#6b7a82; --comp-bg:#eef2f3; --comp-line:#d8e0e2;
+  --pa:#c0392b; --pm:#bd7411; --pb:#3f7da0;
+  --radius:11px; --radius-sm:8px;
+  --shadow-sm:0 1px 2px rgba(20,40,43,.06); --shadow:0 6px 22px rgba(20,40,43,.10);
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+h1,h2,h3,h4{margin:0;font-weight:650}
+button{font-family:inherit;cursor:pointer}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.nowrap{white-space:nowrap}
+
+/* header */
+header.app{background:var(--teal-d);color:#eaf6f5;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:30}
+header.app h1{font-size:17px;color:#fff;letter-spacing:.2px}
+header.app .sub{font-size:11.5px;color:#9fd0cf}
+header.app .sp{flex:1}
+header.app .hbtns{display:flex;gap:7px;flex-wrap:wrap}
+header.app .hbtns button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#eaf6f5;padding:7px 11px;border-radius:8px;font-size:12.5px}
+header.app .hbtns button:hover{background:rgba(255,255,255,.22)}
+header.app .hbtns button.primary{background:#fff;color:var(--teal-d);border-color:#fff;font-weight:650}
+
+.wrap{max-width:1320px;margin:0 auto;padding:16px 18px 70px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;box-shadow:var(--shadow-sm);text-align:left;transition:.12s}
+.kpi:hover{border-color:var(--teal);transform:translateY(-1px)}
+.kpi.active{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-soft)}
+.kpi .v{font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
+.kpi .k{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;margin-top:5px}
+.kpi.vencidos .v{color:var(--venc)} .kpi.completados .v{color:var(--comp)} .kpi.duplicados .v{color:var(--hoy)}
+
+/* recordatorio */
+.recordatorio{display:flex;gap:10px;align-items:flex-start;background:var(--hoy-bg);border:1px solid var(--hoy-line);color:#7a4e0b;padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;font-size:12.5px}
+.recordatorio b{color:#5e3c08}
+.recordatorio.none{background:var(--vig-bg);border-color:var(--vig-line);color:#176a3c}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:9px 15px;color:var(--ink-soft);font-size:13.5px;font-weight:550}
+.tabs button.active{color:var(--teal-d);border-bottom-color:var(--teal)}
+
+/* toolbar / filtros */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:13px}
+.search{position:relative;flex:1;min-width:220px}
+.search input{width:100%;padding:8px 11px 8px 32px}
+.search .mag{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal-soft);border-color:var(--teal)}
+textarea{resize:vertical;min-width:100%;width:100%;min-height:60px}
+select{min-width:128px}
+label.chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);user-select:none}
+
+/* tabla */
+.tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow-sm)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+thead th{background:#22424d;color:#eaf4f4;text-align:left;padding:9px 11px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;font-weight:600}
+tbody td{padding:8px 11px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr.row:hover{background:var(--surface-2)}
+tbody tr.row{cursor:pointer}
+.detail td{background:var(--teal-tint);border-top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:650;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-soft);white-space:nowrap}
+.pill.venc{background:var(--venc-bg);color:var(--venc);border-color:var(--venc-line)}
+.pill.hoy{background:var(--hoy-bg);color:var(--hoy);border-color:var(--hoy-line)}
+.pill.vig{background:var(--vig-bg);color:var(--vig);border-color:var(--vig-line)}
+.pill.comp{background:var(--comp-bg);color:var(--comp);border-color:var(--comp-line)}
+.pill.pa{background:var(--venc-bg);color:var(--pa);border-color:var(--venc-line)}
+.pill.pm{background:var(--hoy-bg);color:var(--pm);border-color:var(--hoy-line)}
+.pill.pb{background:#eaf1f5;color:var(--pb);border-color:#cfe0e9}
+.pill.estado{background:#eef3f4;color:#2c5562;border-color:#d7e2e4}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.venc{background:var(--venc)}.dot.hoy{background:var(--hoy)}.dot.vig{background:var(--vig)}.dot.comp{background:var(--comp)}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:550;box-shadow:var(--shadow-sm)}
+.btn:hover{border-color:var(--teal);color:var(--teal-d)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-d);color:#fff}
+.btn.sm{padding:4px 8px;font-size:11.5px}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--ink-soft)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger:hover{border-color:var(--venc);color:var(--venc)}
+
+/* ficha detalle */
+.ficha{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 20px;padding:6px 2px}
+.ficha .f{display:flex;flex-direction:column}
+.ficha .f .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.ficha .f .val{font-size:13px;font-weight:600;margin-top:1px;white-space:pre-wrap}
+.ficha .full{grid-column:1/-1}
+.checklist{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.checklist .ci{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.checklist .ci .st-pendiente{color:var(--hoy)} .checklist .ci .st-hecho{color:var(--vig)} .checklist .ci .st-no{color:var(--venc)} .checklist .ci .st-na{color:var(--muted)}
+.logbox{margin-top:4px;font-size:11.5px;color:var(--ink-soft);max-height:130px;overflow:auto}
+.logbox .le{padding:2px 0;border-bottom:1px dotted var(--line)}
+
+/* kanban */
+.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;align-items:start}
+.kcol{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);min-height:120px}
+.kcol .kh{padding:9px 11px;font-size:12px;font-weight:700;color:#2c5562;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;position:sticky;top:0;background:var(--surface-2);border-radius:var(--radius) var(--radius) 0 0}
+.kcol.over{outline:2px dashed var(--teal);outline-offset:-3px}
+.kbody{padding:9px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.kcard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:9px;padding:9px 10px;box-shadow:var(--shadow-sm);cursor:grab}
+.kcard:active{cursor:grabbing}
+.kcard.venc{border-left-color:var(--venc)} .kcard.hoy{border-left-color:var(--hoy)} .kcard.vig{border-left-color:var(--vig)} .kcard.comp{border-left-color:var(--comp)}
+.kcard .eq{font-weight:650;font-size:13px}
+.kcard .me{font-size:11px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* calendario */
+.calhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.caldow{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;text-align:center;padding:2px}
+.calcell{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:88px;padding:5px;font-size:11px}
+.calcell.out{background:var(--surface-2);opacity:.6}
+.calcell.today{outline:2px solid var(--teal);outline-offset:-2px}
+.calcell .dn{font-weight:700;color:var(--ink-soft);font-size:11px}
+.calitem{margin-top:3px;padding:2px 5px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calitem.venc{background:var(--venc-bg);color:var(--venc)} .calitem.hoy{background:var(--hoy-bg);color:var(--hoy)} .calitem.vig{background:var(--vig-bg);color:var(--vig)} .calitem.comp{background:var(--comp-bg);color:var(--comp)}
+
+/* carga */
+.carga{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar-row{display:grid;grid-template-columns:160px 1fr 40px;gap:10px;align-items:center;margin-bottom:7px;font-size:12.5px}
+.bar{height:16px;background:var(--teal-soft);border-radius:5px;overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--teal)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(15,30,33,.46);display:flex;align-items:flex-start;justify-content:center;padding:26px 12px;z-index:100;overflow:auto}
+.modal{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);width:100%;max-width:740px}
+.modal .mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .mh h3{font-size:16px}
+.modal .mh .x{background:transparent;border:0;font-size:20px;color:var(--muted)}
+.modal .mb{padding:16px 18px;max-height:72vh;overflow:auto}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 14px 14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11.5px;font-weight:650;color:var(--ink-soft)}
+.field .hint{font-size:10.5px;color:var(--muted)}
+.tareas-ed{display:flex;flex-direction:column;gap:6px}
+.tareas-ed .te{display:grid;grid-template-columns:1fr 120px 30px;gap:6px;align-items:center}
+
+/* bulk bar */
+.bulkbar{display:none;align-items:center;gap:10px;background:#22424d;color:#eaf4f4;padding:8px 13px;border-radius:9px;margin-bottom:11px;font-size:12.5px}
+.bulkbar.show{display:flex}
+.bulkbar select{color:var(--ink)}
+.bulkbar button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;padding:5px 9px;border-radius:7px;font-size:12px}
+
+/* toast */
+.toasts{position:fixed;right:14px;bottom:14px;z-index:200;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:9px;box-shadow:var(--shadow);font-size:12.5px}
+.toast.ok{background:var(--vig)} .toast.warn{background:var(--hoy)} .toast.err{background:var(--venc)}
+
+.empty{padding:30px;text-align:center;color:var(--muted)}
+
+@media(max-width:1000px){ .kpis{grid-template-columns:repeat(4,1fr)} .kanban{grid-template-columns:1fr 1fr} .ficha{grid-template-columns:1fr 1fr} .carga{grid-template-columns:1fr} }
+@media(max-width:620px){ .kpis{grid-template-columns:repeat(2,1fr)} .kanban{grid-template-columns:1fr} .ficha{grid-template-columns:1fr} .fgrid{grid-template-columns:1fr} .tareas-ed .te{grid-template-columns:1fr 100px 28px} }
+</style>
+</head>
+<body>
+<header class="app">
+  <div>
+    <h1>Gestión de Pendientes · Equipos Médicos</h1>
+    <div class="sub">Cola de acción de mantención clínica · uso local, sin servidor</div>
+  </div>
+  <div class="sp"></div>
+  <div class="hbtns">
+    <button class="primary" id="btnNuevo">+ Nuevo pendiente</button>
+    <button id="btnXlsx">Excel</button>
+    <button id="btnCsv">CSV</button>
+    <button id="btnJson">JSON</button>
+    <button id="btnImport">Importar</button>
+    <button id="btnReset">Reiniciar</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div id="recordatorio"></div>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="tabla" class="active">Tabla</button>
+    <button data-tab="tablero">Tablero</button>
+    <button data-tab="calendario">Calendario</button>
+    <button data-tab="carga">Carga</button>
+  </div>
+
+  <div id="view"></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* ===========================================================================
+ * Gestión de Pendientes · Equipos Médicos — app autónoma de un solo archivo.
+ * Sin librerías, sin CDN, sin red. Persistencia en localStorage con try/catch.
+ * ======================================================================== */
+
+const LS_KEY = 'pendientes_equipos';
+const ENCARGADO = 'Cristián Beltrán Oviedo';
+
+/* ----------------------------- Catálogos (semilla) ----------------------- */
+const CAT = {
+  ingenieros: ['Carlos Bahamondes Seguel','Cristián Beltrán Oviedo','Cristina Rozas Urrutia',
+    'Daniel Díaz Neira','Ignacio Berner Bergara','Macarena Toledo','Marco Ulloa',
+    'Matías Soazo Garrido','Ricardo Matus Aroca','Tito Millapán Riquelme','Personal Externo'],
+  servicios: ['UPC Adulto','UCI Neonatología','Pabellón Central','Hemodiálisis','Urgencia Adulto',
+    'Urgencia Infantil','Cardiología','Neonatología','Endoscopía','Imagenología','Oncología','Laboratorio'],
+  empresas: ['DRAGER CHILE LIMITADA','PENTAFARMA S.A.','MEDTRONICS','HEMISUR',
+    'ANDOVER ALIANZA MEDICA S.A.','PHILIPS CHILE'],
+};
+
+/* ----------------------------- Base de equipos (semilla) ----------------- */
+// { inv, eq, se, sv, mk, md }
+const EQUIPOS = [
+  {inv:'2-013590', eq:'Ventilador Mecánico',  se:'ASHK-0151', sv:'UPC Adulto',        mk:'DRAGER',   md:'EVITA V300'},
+  {inv:'2-110571', eq:'Ventilador Mecánico',  se:'ASJK-1180', sv:'UPC Adulto',        mk:'DRAGER',   md:'SAVINA 300'},
+  {inv:'2-115361', eq:'Incubadora',           se:'ASJL-0008', sv:'UCI Neonatología',  mk:'DRAGER',   md:'CALEO'},
+  {inv:'2-119890', eq:'Monitor Multiparámetro',se:'CN1-44120',sv:'Pabellón Central',  mk:'PHILIPS',  md:'MX450'},
+  {inv:'2-119891', eq:'Monitor Multiparámetro',se:'CN1-44121',sv:'Pabellón Central',  mk:'PHILIPS',  md:'MX450'},
+  {inv:'2-121203', eq:'Máquina de Anestesia', se:'ANST-3321', sv:'Pabellón Central',  mk:'DRAGER',   md:'FABIUS PLUS'},
+  {inv:'2-113999', eq:'Máquina Diálisis',     se:'8VCAJN39',  sv:'Hemodiálisis',      mk:'FRESENIUS',md:'4008S'},
+  {inv:'2-100245', eq:'Desfibrilador',        se:'DF-009912', sv:'Urgencia Adulto',   mk:'PHILIPS',  md:'HEARTSTART'},
+  {inv:'2-104518', eq:'Bomba de Infusión',    se:'BI-220045', sv:'UPC Adulto',        mk:'BBRAUN',   md:'INFUSOMAT'},
+  {inv:'2-108876', eq:'Electrocardiógrafo',   se:'ECG-77120', sv:'Cardiología',       mk:'NIHON',    md:'CARDIOFAX'},
+  {inv:'2-112030', eq:'Cuna de Procedimiento',se:'CP-001145', sv:'Neonatología',      mk:'GE',       md:'PANDA'},
+  {inv:'2-118402', eq:'Torre Laparoscópica',  se:'TL-330921', sv:'Pabellón Central',  mk:'KARL STORZ',md:'IMAGE1'},
+  {inv:'2-120655', eq:'Ecógrafo',             se:'ECO-55210', sv:'Imagenología',      mk:'PHILIPS',  md:'AFFINITI'},
+  {inv:'2-122118', eq:'Videoendoscopio',      se:'VE-901233', sv:'Endoscopía',        mk:'OLYMPUS',  md:'EVIS X1'},
+  {inv:'2-105560', eq:'Monitor de Transporte',se:'MT-440100', sv:'Urgencia Infantil', mk:'MINDRAY',  md:'UMEC12'},
+];
+
+const TIPOS = ['Protocolo Interno de Mantenimiento','Protocolo Externo de Mantenimiento',
+  'Reprogramación Mantención Preventiva','Pendiente documental (Reporte no recibido)','Otro'];
+const ESTADOS = ['Por hacer','En proceso','En espera','Completado'];
+const PRIORIDADES = ['Alta','Media','Baja'];
+
+const PLANTILLAS = {
+  'Reprogramación Mantención Preventiva':[
+    'Generar reporte de reprogramación','Imprimir reporte de reprogramación',
+    'Firma supervisor de servicio clínico','Firma de jefe de equipos médicos'],
+  'Pendiente documental (Reporte no recibido)':[
+    'Gestionar el Reporte de Servicio con el proveedor','Recibir y verificar el Reporte de Servicio',
+    'Archivar el reporte en la carpeta física'],
+};
+
+/* ----------------------------- Utilidades de fecha ----------------------- */
+function todayISO(){ const d=new Date(); return iso(d); }
+function iso(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function nowStamp(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return iso(d)+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+function fmt(isoStr){ if(!isoStr) return ''; const m=String(isoStr).match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'-'+m[2]+'-'+m[1] : isoStr; }
+function parseISO(s){ const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return null; const d=new Date(+m[1],+m[2]-1,+m[3]); d.setHours(0,0,0,0); return d; }
+function diffDays(a,b){ return Math.round((a-b)/86400000); }
+
+/* situación por fecha compromiso */
+function situacion(p){
+  if(p.estado==='Completado') return {key:'comp', label:'Completado', dias:0};
+  const fc=parseISO(p.fc); if(!fc) return {key:'vig', label:'Vigente', dias:0};
+  const t=parseISO(todayISO()); const d=diffDays(t,fc);
+  if(d>0) return {key:'venc', label:'Vencido', dias:d};
+  if(d===0) return {key:'hoy', label:'Hoy', dias:0};
+  return {key:'vig', label:'Vigente', dias:d};
+}
+
+/* ----------------------------- Pendientes (semilla) ---------------------- */
+function seedPendientes(){
+  const T = todayISO(); const tD = parseISO(T);
+  const rel = n => { const d=new Date(tD); d.setDate(d.getDate()+n); return iso(d); };
+  const mkTareas = arr => arr.map(t=>({t,s:'pendiente'}));
+  return [
+    { id:'P001', equipo:'Ventilador Mecánico', serie:'ASHK-0151', inv:'2-013590', servicio:'UPC Adulto',
+      tipo:'Reprogramación Mantención Preventiva', fc:rel(-6), desc:'Reprogramación de MP por causal C6 (MP del mes en curso).',
+      tareas:mkTareas(PLANTILLAS['Reprogramación Mantención Preventiva']), ejec:'Cristián Beltrán Oviedo', admin:ENCARGADO,
+      estado:'En proceso', prioridad:'Media', esperaDe:'', fcomp:'', gestion:'', creado:rel(-12), nota:'', log:[], folio:'2025-121109-19-10024', empresa:'', origen:'' },
+    { id:'P002', equipo:'Ventilador Mecánico', serie:'ASJK-1180', inv:'2-110571', servicio:'UPC Adulto',
+      tipo:'Pendiente documental (Reporte no recibido)', fc:rel(-3), desc:'Reporte de Servicio por recibir tras envío a servicio técnico (OT 2025-121109-19-10024).',
+      tareas:mkTareas(PLANTILLAS['Pendiente documental (Reporte no recibido)']), ejec:'Ricardo Matus Aroca', admin:ENCARGADO,
+      estado:'En espera', prioridad:'Alta', esperaDe:'Proveedor DRAGER (envío del reporte)', fcomp:'', gestion:'Se solicitó por correo el 02 del mes.', creado:rel(-20), nota:'', log:[],
+      folio:'2025-121109-19-10024', empresa:'DRAGER CHILE LIMITADA', origen:'Servicio técnico' },
+    { id:'P003', equipo:'Monitor Multiparámetro', serie:'CN1-44120', inv:'2-119890', servicio:'Pabellón Central',
+      tipo:'Protocolo Interno de Mantenimiento', fc:rel(2), desc:'Imprimir y entregar protocolo interno de MP para ejecución del mes.',
+      tareas:[], ejec:'Macarena Toledo', admin:ENCARGADO, estado:'Por hacer', prioridad:'Media', esperaDe:'', fcomp:'',
+      gestion:'', creado:rel(-2), nota:'', log:[], folio:'', empresa:'', origen:'' },
+    { id:'P004', equipo:'Monitor Multiparámetro', serie:'CN1-44121', inv:'2-119891', servicio:'Pabellón Central',
+      tipo:'Protocolo Externo de Mantenimiento', fc:rel(9), desc:'Recibir protocolo externo de la empresa para MP programada.',
+      tareas:[], ejec:'Personal Externo', admin:ENCARGADO, estado:'Por hacer', prioridad:'Baja', esperaDe:'Empresa PHILIPS', fcomp:'',
+      gestion:'', creado:rel(-1), nota:'', log:[], folio:'', empresa:'PHILIPS CHILE', origen:'Visita técnica' },
+    { id:'P005', equipo:'Máquina de Anestesia', serie:'ANST-3321', inv:'2-121203', servicio:'Pabellón Central',
+      tipo:'Pendiente documental (Reporte no recibido)', fc:rel(-1), desc:'Reporte de visita técnica por recibir y archivar.',
+      tareas:mkTareas(PLANTILLAS['Pendiente documental (Reporte no recibido)']), ejec:'Tito Millapán Riquelme', admin:ENCARGADO,
+      estado:'En proceso', prioridad:'Alta', esperaDe:'', fcomp:'', gestion:'', creado:rel(-8), nota:'', log:[],
+      folio:'2026-121109-19-6271', empresa:'DRAGER CHILE LIMITADA', origen:'Visita técnica' },
+    { id:'P006', equipo:'Máquina Diálisis', serie:'8VCAJN39', inv:'2-113999', servicio:'Hemodiálisis',
+      tipo:'Reprogramación Mantención Preventiva', fc:rel(4), desc:'Reprogramación de MP por causal C1 (equipo en uso con paciente).',
+      tareas:mkTareas(PLANTILLAS['Reprogramación Mantención Preventiva']), ejec:'Daniel Díaz Neira', admin:ENCARGADO,
+      estado:'Por hacer', prioridad:'Media', esperaDe:'', fcomp:'', gestion:'', creado:rel(-3), nota:'', log:[], folio:'', empresa:'', origen:'' },
+    { id:'P007', equipo:'Desfibrilador', serie:'DF-009912', inv:'2-100245', servicio:'Urgencia Adulto',
+      tipo:'Otro', fc:rel(-10), desc:'Gestionar calibración externa y baterías de respaldo.',
+      tareas:[{t:'Cotizar baterías',s:'hecho'},{t:'Coordinar calibración',s:'pendiente'}], ejec:'Marco Ulloa', admin:ENCARGADO,
+      estado:'En proceso', prioridad:'Alta', esperaDe:'', fcomp:'', gestion:'Cotización recibida, falta OC.', creado:rel(-18),
+      nota:'Posible duplicado con pendiente de calibración del trimestre anterior.', log:[], folio:'', empresa:'HEMISUR', origen:'' },
+    { id:'P008', equipo:'Electrocardiógrafo', serie:'ECG-77120', inv:'2-108876', servicio:'Cardiología',
+      tipo:'Protocolo Interno de Mantenimiento', fc:rel(-15), desc:'Protocolo interno entregado y MP ejecutada.',
+      tareas:[{t:'Imprimir protocolo',s:'hecho'},{t:'Ejecutar MP',s:'hecho'},{t:'Subir registro',s:'hecho'}],
+      ejec:'Cristina Rozas Urrutia', admin:ENCARGADO, estado:'Completado', prioridad:'Baja', esperaDe:'', fcomp:rel(-14),
+      gestion:'', creado:rel(-30), nota:'', log:[], folio:'', empresa:'', origen:'' },
+    { id:'P009', equipo:'Torre Laparoscópica', serie:'TL-330921', inv:'2-118402', servicio:'Pabellón Central',
+      tipo:'Otro', fc:rel(1), desc:'Revisión de fuente de luz, reportada intermitencia.',
+      tareas:[], ejec:'Ignacio Berner Bergara', admin:ENCARGADO, estado:'Por hacer', prioridad:'Media', esperaDe:'', fcomp:'',
+      gestion:'', creado:rel(0), nota:'', log:[], folio:'', empresa:'', origen:'' },
+    { id:'P010', equipo:'Videoendoscopio', serie:'VE-901233', inv:'2-122118', servicio:'Endoscopía',
+      tipo:'Protocolo Externo de Mantenimiento', fc:rel(13), desc:'MP anual con protocolo externo del fabricante.',
+      tareas:[], ejec:'Personal Externo', admin:ENCARGADO, estado:'En espera', prioridad:'Media', esperaDe:'Agenda del proveedor OLYMPUS', fcomp:'',
+      gestion:'', creado:rel(-5), nota:'', log:[], folio:'', empresa:'', origen:'Visita técnica' },
+  ];
+}
+
+/* ----------------------------- Estado de la app -------------------------- */
+let STATE = { pendientes:[] };
+let ui = { tab:'tabla', kpi:'', q:'', fTipo:'', fEquipo:'', fServicio:'', fEjec:'', fPrioridad:'',
+  agrupar:false, soloVencidos:false, expanded:{}, sel:new Set(), calY:null, calM:null };
+
+/* ----------------------------- Persistencia ------------------------------ */
+const DEFAULT_FIELDS = { equipo:'',serie:'',inv:'',servicio:'',tipo:'Otro',fc:'',desc:'',tareas:[],
+  ejec:'',admin:ENCARGADO,estado:'Por hacer',prioridad:'Media',esperaDe:'',fcomp:'',gestion:'',
+  creado:'',nota:'',log:[],folio:'',empresa:'',origen:'' };
+
+function normalize(p){
+  const o = Object.assign({}, DEFAULT_FIELDS, p);
+  o.tareas = Array.isArray(o.tareas) ? o.tareas.map(t=> typeof t==='string'?{t,s:'pendiente'}:{t:t.t||'',s:t.s||'pendiente'}) : [];
+  o.log = Array.isArray(o.log) ? o.log : [];
+  if(!o.creado) o.creado = todayISO();
+  o.inv=String(o.inv==null?'':o.inv); o.serie=String(o.serie==null?'':o.serie);
+  return o;
+}
+function load(){
+  let data=null;
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw) data=JSON.parse(raw); }catch(e){ data=null; }
+  if(data && Array.isArray(data.pendientes)) STATE.pendientes = data.pendientes.map(normalize);
+  else if(Array.isArray(data)) STATE.pendientes = data.map(normalize);
+  else STATE.pendientes = seedPendientes().map(normalize);
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({pendientes:STATE.pendientes})); }catch(e){ /* sin almacenamiento */ } }
+function commit(){ save(); render(); }
+
+function nextId(){
+  let max=0; STATE.pendientes.forEach(p=>{ const m=String(p.id||'').match(/(\d+)/); if(m) max=Math.max(max,+m[1]); });
+  return 'P'+String(max+1).padStart(3,'0');
+}
+function addLog(p,txt){ p.log.push({ts:nowStamp(),txt}); }
+function byId(id){ return STATE.pendientes.find(p=>p.id===id); }
+function equipoByInv(inv){ return EQUIPOS.find(e=>e.inv===String(inv).trim()); }
+
+/* ----------------------------- Helpers DOM ------------------------------- */
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    if(k==='class') e.className=attrs[k];
+    else if(k==='html') e.innerHTML=attrs[k];
+    else if(k.slice(0,2)==='on'&&typeof attrs[k]==='function') e.addEventListener(k.slice(2),attrs[k]);
+    else if(attrs[k]!=null&&attrs[k]!==false) e.setAttribute(k,attrs[k]);
+  }
+  kids.flat().forEach(k=>{ if(k==null||k===false) return; e.appendChild(typeof k==='object'?k:document.createTextNode(String(k))); });
+  return e;
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg,kind){ const box=document.getElementById('toasts'); const t=h('div',{class:'toast '+(kind||'')},msg); box.appendChild(t); setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},2600); }
+
+function prioPill(pr){ const cls={'Alta':'pa','Media':'pm','Baja':'pb'}[pr]||''; return h('span',{class:'pill '+cls},pr||'—'); }
+function sitPill(p){ const s=situacion(p); const lbl=s.key==='venc'? `Vencido · ${s.dias} d` : s.label; return h('span',{class:'pill '+s.key},h('span',{class:'dot '+s.key}),lbl); }
+
+/* ============================ FILTRADO =================================== */
+function esDuplicado(p){ return /duplicado/i.test(p.nota||''); }
+function filtrados(){
+  let list=STATE.pendientes.slice();
+  // KPI como filtro
+  switch(ui.kpi){
+    case 'porhacer': list=list.filter(p=>p.estado==='Por hacer'); break;
+    case 'enproceso': list=list.filter(p=>p.estado==='En proceso'); break;
+    case 'enespera': list=list.filter(p=>p.estado==='En espera'); break;
+    case 'vencidos': list=list.filter(p=>situacion(p).key==='venc'); break;
+    case 'completados': list=list.filter(p=>p.estado==='Completado'); break;
+    case 'duplicados': list=list.filter(esDuplicado); break;
+  }
+  if(ui.soloVencidos) list=list.filter(p=>situacion(p).key==='venc');
+  if(ui.fTipo) list=list.filter(p=>p.tipo===ui.fTipo);
+  if(ui.fEquipo) list=list.filter(p=>p.equipo===ui.fEquipo);
+  if(ui.fServicio) list=list.filter(p=>p.servicio===ui.fServicio);
+  if(ui.fEjec) list=list.filter(p=>p.ejec===ui.fEjec);
+  if(ui.fPrioridad) list=list.filter(p=>p.prioridad===ui.fPrioridad);
+  if(ui.q.trim()){
+    const q=ui.q.trim().toLowerCase();
+    list=list.filter(p=>[p.id,p.equipo,p.serie,p.inv,p.servicio,p.tipo,p.desc,p.ejec,p.admin,p.estado,
+      p.prioridad,p.esperaDe,p.gestion,p.nota,p.folio,p.empresa,p.origen,(p.tareas||[]).map(t=>t.t).join(' ')]
+      .some(v=>String(v||'').toLowerCase().includes(q)));
+  }
+  return list;
+}
+
+/* ============================ KPIs y recordatorio ======================== */
+function renderKPIs(){
+  const all=STATE.pendientes;
+  const c={ total:all.length,
+    porhacer:all.filter(p=>p.estado==='Por hacer').length,
+    enproceso:all.filter(p=>p.estado==='En proceso').length,
+    enespera:all.filter(p=>p.estado==='En espera').length,
+    vencidos:all.filter(p=>situacion(p).key==='venc').length,
+    completados:all.filter(p=>p.estado==='Completado').length,
+    duplicados:all.filter(esDuplicado).length };
+  const defs=[['total','Total'],['porhacer','Por hacer'],['enproceso','En proceso'],['enespera','En espera'],
+    ['vencidos','Vencidos'],['completados','Completados'],['duplicados','Duplicados']];
+  const box=document.getElementById('kpis'); box.innerHTML='';
+  defs.forEach(([key,lbl])=>{
+    const active = (ui.kpi===key)||(key==='total'&&!ui.kpi);
+    box.appendChild(h('button',{class:'kpi '+key+(active?' active':''),onclick:()=>{ ui.kpi = key==='total'?'':key; ui.tab='tabla'; render(); }},
+      h('div',{class:'v'},c[key]), h('div',{class:'k'},lbl)));
+  });
+}
+function renderRecordatorio(){
+  const box=document.getElementById('recordatorio'); box.innerHTML='';
+  const venc=STATE.pendientes.filter(p=>situacion(p).key==='venc');
+  const t=parseISO(todayISO());
+  const semana=STATE.pendientes.filter(p=>{ if(p.estado==='Completado')return false; const fc=parseISO(p.fc); if(!fc)return false; const d=diffDays(fc,t); return d>=0&&d<=7; });
+  if(!venc.length && !semana.length){ box.appendChild(h('div',{class:'recordatorio none'},'✓ Sin pendientes vencidos ni por vencer esta semana.')); return; }
+  box.appendChild(h('div',{class:'recordatorio'}, h('span',null,'⏰'),
+    h('div',null,
+      h('div',null, h('b',null,venc.length+' vencido(s)'),' · ', h('b',null,semana.length+' por vencer esta semana')),
+      h('div',{class:'muted',style:'margin-top:3px'}, [...venc.slice(0,3),...semana.slice(0,3)].slice(0,4).map(p=>`${p.inv} ${p.equipo} (${fmt(p.fc)})`).join(' · ')))));
+}
+
+/* ============================ VISTA: TABLA =============================== */
+function renderToolbar(){
+  const tb=h('div',{class:'toolbar'});
+  const search=h('div',{class:'search'}, h('span',{class:'mag'},'⌕'),
+    h('input',{type:'text',placeholder:'Buscar en todos los campos (incluye folio, empresa, origen)…',value:ui.q,
+      oninput:e=>{ ui.q=e.target.value; renderView(); }}));
+  function sel(val,opts,ph,on){ const s=h('select',{onchange:e=>{on(e.target.value);}}); s.appendChild(h('option',{value:''},ph)); opts.forEach(o=>s.appendChild(h('option',{value:o,...(o===val?{selected:'selected'}:{})},o))); s.value=val||''; return s; }
+  const equiposNombres=[...new Set(STATE.pendientes.map(p=>p.equipo))].sort();
+  tb.appendChild(search);
+  tb.appendChild(sel(ui.fTipo,TIPOS,'Tipo',v=>{ui.fTipo=v;renderView();}));
+  tb.appendChild(sel(ui.fEquipo,equiposNombres,'Equipo',v=>{ui.fEquipo=v;renderView();}));
+  tb.appendChild(sel(ui.fServicio,CAT.servicios,'Servicio',v=>{ui.fServicio=v;renderView();}));
+  tb.appendChild(sel(ui.fEjec,CAT.ingenieros,'Resp. ejecutivo',v=>{ui.fEjec=v;renderView();}));
+  tb.appendChild(sel(ui.fPrioridad,PRIORIDADES,'Prioridad',v=>{ui.fPrioridad=v;renderView();}));
+  tb.appendChild(h('label',{class:'chk'}, h('input',{type:'checkbox',...(ui.agrupar?{checked:'checked'}:{}),onchange:e=>{ui.agrupar=e.target.checked;renderView();}}),'Agrupar'));
+  tb.appendChild(h('label',{class:'chk'}, h('input',{type:'checkbox',...(ui.soloVencidos?{checked:'checked'}:{}),onchange:e=>{ui.soloVencidos=e.target.checked;renderView();}}),'Solo vencidos'));
+  if(ui.kpi||ui.fTipo||ui.fEquipo||ui.fServicio||ui.fEjec||ui.fPrioridad||ui.q||ui.soloVencidos)
+    tb.appendChild(h('button',{class:'btn ghost sm',onclick:()=>{ui.kpi='';ui.q='';ui.fTipo='';ui.fEquipo='';ui.fServicio='';ui.fEjec='';ui.fPrioridad='';ui.soloVencidos=false;render();}},'Limpiar filtros'));
+  return tb;
+}
+function renderBulkBar(){
+  const bar=h('div',{class:'bulkbar'+(ui.sel.size?' show':'')});
+  bar.appendChild(h('span',null, ui.sel.size+' seleccionado(s)'));
+  const s=h('select'); s.appendChild(h('option',{value:''},'Cambiar estado a…')); ESTADOS.forEach(e=>s.appendChild(h('option',{value:e},e)));
+  s.addEventListener('change',()=>{ if(!s.value)return; const v=s.value; ui.sel.forEach(id=>{const p=byId(id); if(p&&p.estado!==v){const o=p.estado;p.estado=v; if(v==='Completado'&&!p.fcomp)p.fcomp=todayISO(); if(v!=='Completado')p.fcomp=''; addLog(p,`Estado: ${o} → ${v} (acción masiva)`);}}); toast('Estado actualizado.','ok'); ui.sel.clear(); commit(); });
+  bar.appendChild(s);
+  bar.appendChild(h('button',{onclick:()=>{ confirmDel(`¿Eliminar ${ui.sel.size} pendiente(s)?`, ()=>{ STATE.pendientes=STATE.pendientes.filter(p=>!ui.sel.has(p.id)); ui.sel.clear(); toast('Eliminados.','ok'); commit(); }); }},'Eliminar'));
+  bar.appendChild(h('button',{onclick:()=>{ui.sel.clear();renderView();}},'Quitar selección'));
+  return bar;
+}
+function renderTabla(view){
+  view.appendChild(renderToolbar());
+  view.appendChild(renderBulkBar());
+  let list=filtrados();
+  const thead=h('thead', h('tr',
+    h('th',{style:'width:28px'}, h('input',{type:'checkbox',title:'Seleccionar todo',onchange:e=>{ if(e.target.checked) list.forEach(p=>ui.sel.add(p.id)); else ui.sel.clear(); renderView(); }})),
+    h('th',null,'Equipo'),h('th',null,'N° Inv.'),h('th',null,'Servicio'),h('th',null,'Tipo'),
+    h('th',null,'F. compromiso'),h('th',null,'Estado'),h('th',null,'Prioridad'),h('th',null,'Responsable'),h('th',null,'Acciones')));
+  const tbody=h('tbody');
+
+  function rowFor(p){
+    const cb=h('input',{type:'checkbox',...(ui.sel.has(p.id)?{checked:'checked'}:{}),onclick:e=>{e.stopPropagation(); if(e.target.checked)ui.sel.add(p.id); else ui.sel.delete(p.id); document.querySelector('.bulkbar').className='bulkbar'+(ui.sel.size?' show':''); }});
+    const tr=h('tr',{class:'row',onclick:()=>{ ui.expanded[p.id]=!ui.expanded[p.id]; renderView(); }},
+      h('td',{onclick:e=>e.stopPropagation()},cb),
+      h('td',null, h('div',{style:'font-weight:600'},p.equipo), h('div',{class:'muted',style:'font-size:11px'},'serie '+(p.serie||'—'))),
+      h('td',{class:'mono'},p.inv),
+      h('td',null,p.servicio||'—'),
+      h('td',null,p.tipo),
+      h('td',null,sitPill(p), h('div',{class:'muted',style:'font-size:11px;margin-top:2px'},fmt(p.fc)||'—')),
+      h('td',null,h('span',{class:'pill estado'},p.estado)),
+      h('td',null,prioPill(p.prioridad)),
+      h('td',null,p.ejec||'—'),
+      h('td',{class:'nowrap',onclick:e=>e.stopPropagation()},
+        h('button',{class:'btn ghost sm',title:'Editar',onclick:()=>openForm(p.id)},'✎'),
+        h('button',{class:'btn ghost sm danger',title:'Eliminar',onclick:()=>confirmDel(`¿Eliminar el pendiente ${p.id} (${p.equipo})?`,()=>{STATE.pendientes=STATE.pendientes.filter(x=>x!==p);toast('Eliminado.','ok');commit();})},'🗑')));
+    tbody.appendChild(tr);
+    if(ui.expanded[p.id]) tbody.appendChild(detailRow(p));
+  }
+
+  if(!list.length){ tbody.appendChild(h('tr', h('td',{class:'empty',colspan:10},'Sin pendientes que coincidan.'))); }
+  else if(ui.agrupar){
+    const groups={}; list.forEach(p=>{ (groups[p.servicio||'—']=groups[p.servicio||'—']||[]).push(p); });
+    Object.keys(groups).sort().forEach(g=>{ tbody.appendChild(h('tr', h('td',{colspan:10,style:'background:#eef3f4;font-weight:700;color:#2c5562'},`${g} · ${groups[g].length}`))); groups[g].forEach(rowFor); });
+  } else list.forEach(rowFor);
+
+  view.appendChild(h('div',{class:'tablewrap'}, h('table',null,thead,tbody)));
+  view.appendChild(h('div',{class:'muted',style:'margin-top:8px;font-size:12px'},`${list.length} de ${STATE.pendientes.length} pendientes`));
+}
+function detailRow(p){
+  const e=equipoByInv(p.inv)||{};
+  const f=(k,v,full)=>h('div',{class:'f'+(full?' full':'')}, h('div',{class:'k'},k), h('div',{class:'val'},v||'—'));
+  const checklist=h('div',{class:'checklist'});
+  if(!(p.tareas||[]).length) checklist.appendChild(h('div',{class:'muted'},'Sin subtareas.'));
+  (p.tareas||[]).forEach((t,i)=>{
+    const cb=h('select',{onchange:ev=>{ const o=t.s; t.s=ev.target.value; addLog(p,`Subtarea "${t.t}": ${o} → ${t.s}`); commit(); }});
+    [['pendiente','Pendiente'],['hecho','Hecho'],['no','No'],['na','N/A']].forEach(([v,l])=>cb.appendChild(h('option',{value:v,...(t.s===v?{selected:'selected'}:{})},l)));
+    cb.style.maxWidth='110px'; cb.value=t.s;
+    checklist.appendChild(h('div',{class:'ci'}, h('span',{class:'st-'+t.s},'●'), h('span',{style:'flex:1'},t.t), cb));
+  });
+  const logbox=h('div',{class:'logbox'});
+  if(!(p.log||[]).length) logbox.appendChild(h('div',{class:'muted'},'Sin registro de actividad.'));
+  (p.log||[]).slice().reverse().forEach(l=>logbox.appendChild(h('div',{class:'le'}, h('span',{class:'mono'},l.ts),' — ',l.txt)));
+  const ficha=h('div',{class:'ficha'},
+    f('N° Inventario',h('span',{class:'mono'},p.inv)), f('N° Serie',h('span',{class:'mono'},p.serie)),
+    f('Folio SIGEM', p.folio?h('span',{class:'mono'},p.folio):'—'), f('Marca / Modelo',(e.mk||'—')+' '+(e.md||'')),
+    f('Servicio',p.servicio), f('Tipo',p.tipo),
+    f('F. compromiso',fmt(p.fc)), f('F. completado',fmt(p.fcomp)),
+    f('Resp. ejecutivo',p.ejec), f('Resp. administrativo',p.admin),
+    f('Empresa / proveedor',p.empresa), f('Origen',p.origen),
+    f('En espera de',p.esperaDe,true),
+    f('Gestión',p.gestion,true),
+    f('Descripción',p.desc,true),
+    h('div',{class:'f full'}, h('div',{class:'k'},'Subtareas'), checklist),
+    h('div',{class:'f full'}, h('div',{class:'k'},'Registro de actividad'), logbox));
+  return h('tr',{class:'detail'}, h('td',{colspan:10}, ficha));
+}
+
+/* ============================ VISTA: TABLERO (kanban) ==================== */
+function renderTablero(view){
+  view.appendChild(renderToolbar());
+  const list=filtrados();
+  const board=h('div',{class:'kanban'});
+  ESTADOS.forEach(estado=>{
+    const items=list.filter(p=>p.estado===estado);
+    const body=h('div',{class:'kbody'});
+    items.forEach(p=>{
+      const s=situacion(p);
+      const card=h('div',{class:'kcard '+s.key,draggable:'true',
+        ondragstart:e=>{ e.dataTransfer.setData('text/plain',p.id); e.dataTransfer.effectAllowed='move'; },
+        onclick:()=>openForm(p.id)},
+        h('div',{class:'eq'},p.equipo),
+        h('div',{class:'me'}, h('span',{class:'mono'},p.inv),' · ',p.tipo),
+        h('div',{class:'me'}, sitPill(p), prioPill(p.prioridad)),
+        h('div',{class:'me'}, '👤 '+(p.ejec||'—')));
+      body.appendChild(card);
+    });
+    if(!items.length) body.appendChild(h('div',{class:'muted',style:'font-size:11.5px;padding:6px'},'—'));
+    const col=h('div',{class:'kcol','data-estado':estado,
+      ondragover:e=>{ e.preventDefault(); col.classList.add('over'); },
+      ondragleave:()=>col.classList.remove('over'),
+      ondrop:e=>{ e.preventDefault(); col.classList.remove('over'); const id=e.dataTransfer.getData('text/plain'); const p=byId(id); if(p&&p.estado!==estado){ const o=p.estado; p.estado=estado; if(estado==='Completado'&&!p.fcomp)p.fcomp=todayISO(); if(estado!=='Completado')p.fcomp=''; addLog(p,`Estado: ${o} → ${estado} (tablero)`); commit(); } }},
+      h('div',{class:'kh'}, h('span',null,estado), h('span',{class:'pill estado'},items.length)),
+      body);
+    board.appendChild(col);
+  });
+  view.appendChild(board);
+}
+
+/* ============================ VISTA: CALENDARIO ========================= */
+function renderCalendario(view){
+  if(ui.calY==null){ const d=new Date(); ui.calY=d.getFullYear(); ui.calM=d.getMonth(); }
+  const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const head=h('div',{class:'calhead'},
+    h('button',{class:'btn sm',onclick:()=>{ ui.calM--; if(ui.calM<0){ui.calM=11;ui.calY--;} renderView(); }},'‹'),
+    h('div',{style:'font-weight:700;min-width:150px;text-align:center'},MES[ui.calM]+' '+ui.calY),
+    h('button',{class:'btn sm',onclick:()=>{ ui.calM++; if(ui.calM>11){ui.calM=0;ui.calY++;} renderView(); }},'›'),
+    h('button',{class:'btn ghost sm',onclick:()=>{ const d=new Date(); ui.calY=d.getFullYear(); ui.calM=d.getMonth(); renderView(); }},'Hoy'));
+  view.appendChild(head);
+  const grid=h('div',{class:'calgrid'});
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(d=>grid.appendChild(h('div',{class:'caldow'},d)));
+  const first=new Date(ui.calY,ui.calM,1); let startDow=(first.getDay()+6)%7; // lunes=0
+  const daysIn=new Date(ui.calY,ui.calM+1,0).getDate();
+  const list=filtrados();
+  const byDay={}; list.forEach(p=>{ const fc=parseISO(p.fc); if(fc&&fc.getFullYear()===ui.calY&&fc.getMonth()===ui.calM) (byDay[fc.getDate()]=byDay[fc.getDate()]||[]).push(p); });
+  const todStr=todayISO();
+  for(let i=0;i<startDow;i++) grid.appendChild(h('div',{class:'calcell out'}));
+  for(let d=1;d<=daysIn;d++){
+    const cellISO=iso(new Date(ui.calY,ui.calM,d));
+    const cell=h('div',{class:'calcell'+(cellISO===todStr?' today':'')}, h('div',{class:'dn'},d));
+    (byDay[d]||[]).forEach(p=>{ const s=situacion(p); cell.appendChild(h('div',{class:'calitem '+s.key,title:p.equipo+' · '+p.tipo,onclick:()=>openForm(p.id)},p.inv+' '+p.equipo)); });
+    grid.appendChild(cell);
+  }
+  view.appendChild(grid);
+}
+
+/* ============================ VISTA: CARGA =============================== */
+function renderCarga(view){
+  const list=STATE.pendientes;
+  function agg(keyFn){ const m={}; list.forEach(p=>{ const k=keyFn(p)||'—'; m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+  const porEjec=agg(p=>p.ejec); const porTipo=agg(p=>p.tipo);
+  function block(title,data){
+    const max=Math.max(1,...data.map(d=>d[1]));
+    const b=h('div',{class:'tablewrap',style:'padding:14px'}, h('h3',{style:'font-size:13px;margin-bottom:12px;color:#2c5562'},title));
+    data.forEach(([k,v])=>b.appendChild(h('div',{class:'bar-row'}, h('div',{class:'nowrap',style:'overflow:hidden;text-overflow:ellipsis'},k), h('div',{class:'bar'},h('i',{style:`width:${Math.round(v/max*100)}%`})), h('div',{class:'num'},v))));
+    if(!data.length) b.appendChild(h('div',{class:'muted'},'Sin datos.'));
+    return b;
+  }
+  view.appendChild(h('div',{class:'carga'}, block('Pendientes por responsable ejecutivo',porEjec), block('Pendientes por tipo',porTipo)));
+}
+
+/* ============================ FORMULARIO ================================ */
+function confirmDel(msg,onYes){
+  modal('Confirmar', h('p',{class:'muted'},msg), [
+    h('button',{class:'btn ghost',onclick:closeModal},'Cancelar'),
+    h('button',{class:'btn primary',onclick:()=>{closeModal();onYes();}},'Eliminar')]);
+}
+let _modalEl=null;
+function modal(title,body,footer,wide){
+  closeModal();
+  _modalEl=h('div',{class:'modal-bg',onclick:e=>{if(e.target===_modalEl)closeModal();}},
+    h('div',{class:'modal'+(wide?' wide':'')},
+      h('div',{class:'mh'}, h('h3',null,title), h('button',{class:'x',onclick:closeModal},'×')),
+      h('div',{class:'mb'},body),
+      footer?h('div',{class:'mf'},footer):null));
+  document.body.appendChild(_modalEl);
+  document.addEventListener('keydown',escClose);
+}
+function escClose(e){ if(e.key==='Escape') closeModal(); }
+function closeModal(){ if(_modalEl){_modalEl.remove();_modalEl=null;} document.removeEventListener('keydown',escClose); }
+
+function openForm(id){
+  const editing=id?byId(id):null;
+  const p=editing?JSON.parse(JSON.stringify(editing)):normalize({id:nextId()});
+  if(!editing){ p.tareas=[]; p.admin=ENCARGADO; }
+
+  const fields=h('div',{class:'fgrid'});
+  function field(label,node,full,hint){ const w=h('div',{class:'field'+(full?' full':'')}, h('label',null,label), node); if(hint)w.appendChild(h('div',{class:'hint'},hint)); fields.appendChild(w); return node; }
+  function input(val,attrs){ return h('input',Object.assign({type:'text',value:val||''},attrs||{})); }
+  function selectOf(opts,val,attrs){ const s=h('select',attrs||{}); s.appendChild(h('option',{value:''},'—')); opts.forEach(o=>s.appendChild(h('option',{value:o,...(o===val?{selected:'selected'}:{})},o))); s.value=val||''; return s; }
+
+  // Inventario con autocompletado
+  const invList=h('datalist',{id:'eqlist'}); EQUIPOS.forEach(e=>invList.appendChild(h('option',{value:e.inv},e.eq)));
+  const invIn=input(p.inv,{list:'eqlist',placeholder:'2-XXXXXX'});
+  const eqIn=input(p.equipo); const serieIn=input(p.serie);
+  const servSel=selectOf(CAT.servicios,p.servicio);
+  invIn.addEventListener('input',()=>{ const e=equipoByInv(invIn.value); if(e){ eqIn.value=e.eq; serieIn.value=e.se; servSel.value=e.sv; } });
+
+  field('N° Inventario',invIn,false,'Autocompleta equipo, serie y servicio');
+  field('Equipo',eqIn);
+  field('N° Serie',serieIn,false,'Texto: conserva ceros y guiones');
+  field('Servicio clínico',servSel);
+
+  const tipoSel=selectOf(TIPOS,p.tipo);
+  const fcIn=input(p.fc,{type:'date'});
+  field('Tipo de pendiente',tipoSel);
+  field('Fecha compromiso',fcIn);
+
+  const estadoSel=selectOf(ESTADOS,p.estado); const prioSel=selectOf(PRIORIDADES,p.prioridad);
+  field('Estado',estadoSel); field('Prioridad',prioSel);
+
+  const ejecLabelHint = ()=> tipoSel.value==='Pendiente documental (Reporte no recibido)' ? 'Quien consigue el reporte con el proveedor' : 'Quien ejecuta / gestiona';
+  const ejecSel=selectOf(CAT.ingenieros,p.ejec); const adminSel=selectOf(CAT.ingenieros,p.admin||ENCARGADO);
+  const ejecHintNode=field('Responsable ejecutivo',ejecSel,false,ejecLabelHint());
+  field('Responsable administrativo',adminSel,false,'Por defecto: el encargado de equipamiento');
+
+  const folioIn=input(p.folio,{placeholder:'2025-XXXXXX-XX-XXXXX'});
+  field('Folio SIGEM (opcional)',folioIn,false,'Enlaza con el expediente correctivo del caso');
+  const empSel=selectOf(CAT.empresas,p.empresa);
+  field('Empresa / proveedor',empSel);
+  const origenSel=selectOf(['Visita técnica','Servicio técnico'],p.origen);
+  field('Origen',origenSel);
+  const esperaIn=input(p.esperaDe,{placeholder:'¿De quién/qué se espera?'});
+  field('En espera de',esperaIn);
+  const fcompIn=input(p.fcomp,{type:'date'});
+  field('Fecha de completado',fcompIn);
+
+  const descTa=h('textarea',{placeholder:'Detalle del pendiente…'},); descTa.value=p.desc||'';
+  field('Descripción',descTa,true);
+  const gestTa=h('textarea',{placeholder:'Nota de gestión…'}); gestTa.value=p.gestion||'';
+  field('Gestión',gestTa,true);
+  const notaTa=h('textarea',{placeholder:'Nota libre (si dice "duplicado", cuenta como posible duplicado)'}); notaTa.value=p.nota||'';
+  field('Nota',notaTa,true);
+
+  // Editor de tareas
+  let tareas=(p.tareas||[]).map(t=>({t:t.t,s:t.s}));
+  const tareasBox=h('div',{class:'tareas-ed'});
+  function drawTareas(){
+    tareasBox.innerHTML='';
+    tareas.forEach((t,i)=>{
+      const ti=input(t.t,{}); ti.addEventListener('input',()=>t.t=ti.value);
+      const ss=selectOf(['pendiente','hecho','no','na'],t.s); ss.firstChild.remove(); ss.value=t.s; ss.addEventListener('change',()=>t.s=ss.value);
+      const rm=h('button',{class:'btn ghost sm danger',onclick:()=>{tareas.splice(i,1);drawTareas();}},'✕');
+      tareasBox.appendChild(h('div',{class:'te'},ti,ss,rm));
+    });
+    const add=h('button',{class:'btn ghost sm',onclick:()=>{tareas.push({t:'',s:'pendiente'});drawTareas();}},'+ Agregar subtarea');
+    tareasBox.appendChild(add);
+  }
+  drawTareas();
+  const tareasWrap=h('div',{class:'field full'}, h('label',null,'Subtareas'), tareasBox); fields.appendChild(tareasWrap);
+
+  // Plantillas por tipo
+  tipoSel.addEventListener('change',()=>{
+    ejecHintNode.parentNode.querySelector('.hint').textContent=ejecLabelHint();
+    if(!tareas.length && PLANTILLAS[tipoSel.value]){ tareas=PLANTILLAS[tipoSel.value].map(t=>({t,s:'pendiente'})); drawTareas(); }
+  });
+
+  modal(editing?('Editar pendiente '+p.id):'Nuevo pendiente', fields, [
+    h('button',{class:'btn ghost',onclick:closeModal},'Cancelar'),
+    h('button',{class:'btn primary',onclick:()=>{
+      if(!invIn.value.trim()&&!eqIn.value.trim()){ toast('Indica al menos el inventario o el equipo.','warn'); return; }
+      const data={ id:p.id, inv:invIn.value.trim(), equipo:eqIn.value.trim(), serie:serieIn.value.trim(),
+        servicio:servSel.value, tipo:tipoSel.value||'Otro', fc:fcIn.value, estado:estadoSel.value||'Por hacer',
+        prioridad:prioSel.value||'Media', ejec:ejecSel.value, admin:adminSel.value||ENCARGADO, folio:folioIn.value.trim(),
+        empresa:empSel.value, origen:origenSel.value, esperaDe:esperaIn.value, fcomp:fcompIn.value,
+        desc:descTa.value, gestion:gestTa.value, nota:notaTa.value, tareas:tareas.filter(t=>t.t.trim()) };
+      if(data.estado==='Completado'&&!data.fcomp) data.fcomp=todayISO();
+      if(data.estado!=='Completado') data.fcomp='';
+      if(editing){
+        const o=byId(editing.id); const changes=[];
+        ['estado','prioridad','fc','ejec','admin','tipo'].forEach(k=>{ if(o[k]!==data[k]) changes.push(`${k}: ${o[k]||'—'} → ${data[k]||'—'}`); });
+        Object.assign(o,data); o.log=editing.log||[]; o.creado=editing.creado;
+        addLog(o, 'Editado'+(changes.length?(' · '+changes.join('; ')):''));
+        toast('Pendiente actualizado.','ok');
+      } else {
+        const np=normalize(data); np.creado=todayISO(); addLog(np,'Pendiente creado'); STATE.pendientes.push(np); toast('Pendiente creado.','ok');
+      }
+      closeModal(); commit();
+    }},'Guardar')], true);
+}
+
+/* ============================ EXPORTACIÓN =============================== */
+const EXPORT_COLS=[
+  ['Folio SIGEM',p=>p.folio],['Equipo',p=>p.equipo],['Serie',p=>p.serie],['N° Inventario',p=>p.inv],
+  ['Servicio clínico',p=>p.servicio],['Tipo de pendiente',p=>p.tipo],['Fecha compromiso',p=>fmt(p.fc)],
+  ['Días de atraso',p=>{const s=situacion(p);return s.key==='venc'?String(s.dias):'';}],
+  ['Situación',p=>situacion(p).label],['Estado',p=>p.estado],['Prioridad',p=>p.prioridad],
+  ['Responsable Ejecutivo',p=>p.ejec],['Responsable Administrativo',p=>p.admin],
+  ['Empresa / proveedor',p=>p.empresa],['Origen',p=>p.origen],['En espera de',p=>p.esperaDe],
+  ['Descripción',p=>p.desc],
+  ['Tareas',p=>(p.tareas||[]).map(t=>`• ${t.t} (${t.s})`).join('\n')],
+  ['Fecha completado',p=>fmt(p.fcomp)],['Creado',p=>fmt(p.creado)],
+];
+const TEXT_COLS=new Set(['Serie','N° Inventario','Folio SIGEM']);
+const WRAP_COLS=new Set(['Descripción','Tareas']);
+
+function exportRows(){ return filtrados(); }
+
+/* ---- CSV (BOM UTF-8) ---- */
+function buildCSV(){
+  const rows=exportRows();
+  const q=v=>{ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  let out=EXPORT_COLS.map(c=>q(c[0])).join(',')+'\r\n';
+  rows.forEach(p=>{ out+=EXPORT_COLS.map(c=>q(c[1](p))).join(',')+'\r\n'; });
+  return '﻿'+out;
+}
+function downloadBlob(blob,name){ const a=h('a',{href:URL.createObjectURL(blob),download:name}); document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},100); }
+
+/* ---- JSON ---- */
+function buildJSON(){ return JSON.stringify({pendientes:STATE.pendientes,equipos:EQUIPOS,catalogos:CAT},null,2); }
+
+/* ---- XLSX (OOXML a mano + ZIP store con CRC32, sin librerías) ---- */
+// CRC32
+const CRC_TABLE=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(buf){ let c=0xFFFFFFFF; for(let i=0;i<buf.length;i++) c=CRC_TABLE[(c^buf[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+const enc=new TextEncoder();
+function zipStore(files){
+  // files: [{name, data:Uint8Array}]
+  const chunks=[]; const central=[]; let offset=0;
+  const u16=n=>[n&0xFF,(n>>8)&0xFF]; const u32=n=>[n&0xFF,(n>>8)&0xFF,(n>>16)&0xFF,(n>>24)&0xFF];
+  files.forEach(f=>{
+    const name=enc.encode(f.name); const data=f.data; const crc=crc32(data);
+    const local=[].concat([0x50,0x4B,0x03,0x04], u16(20),u16(0),u16(0), u16(0),u16(0),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    chunks.push(Uint8Array.from(local)); chunks.push(name); chunks.push(data);
+    const cen=[].concat([0x50,0x4B,0x01,0x02], u16(20),u16(20),u16(0),u16(0), u16(0),u16(0),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0),u16(0),u16(0),u16(0), u32(0), u32(offset));
+    central.push(Uint8Array.from(cen)); central.push(name);
+    offset+=local.length+name.length+data.length;
+  });
+  let cenSize=0; central.forEach(c=>cenSize+=c.length);
+  const end=Uint8Array.from([].concat([0x50,0x4B,0x05,0x06], u16(0),u16(0), u16(files.length),u16(files.length),
+    u32(cenSize), u32(offset), u16(0)));
+  const all=[...chunks,...central,end];
+  let total=0; all.forEach(a=>total+=a.length);
+  const out=new Uint8Array(total); let pos=0; all.forEach(a=>{ out.set(a,pos); pos+=a.length; });
+  return out;
+}
+function xmlEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function buildXLSX(){
+  const rows=exportRows();
+  const colCount=EXPORT_COLS.length;
+  const colLetter=i=>{ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; };
+  function cell(ref,val,style){
+    const txt=String(val==null?'':val).replace(/\r\n/g,'\n');
+    const s=style?` s="${style}"`:'';
+    return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xmlEsc(txt).replace(/\n/g,'&#10;')}</t></is></c>`;
+  }
+  let sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
+  for(let i=0;i<colCount;i++){ const name=EXPORT_COLS[i][0]; const w= WRAP_COLS.has(name)?42: name==='Tipo de pendiente'?28: 18; sheet+=`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`; }
+  sheet+='</cols><sheetData>';
+  // header (style 2 = bold header)
+  sheet+='<row r="1">'+EXPORT_COLS.map((c,i)=>cell(colLetter(i)+'1',c[0],'2')).join('')+'</row>';
+  rows.forEach((p,r)=>{
+    const rn=r+2;
+    sheet+=`<row r="${rn}">`+EXPORT_COLS.map((c,i)=>{
+      const name=c[0]; const val=c[1](p); const style= WRAP_COLS.has(name)?'1': TEXT_COLS.has(name)?'3': '';
+      return cell(colLetter(i)+rn,val,style||undefined);
+    }).join('')+'</row>';
+  });
+  sheet+='</sheetData></worksheet>';
+
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="@"/></numFmts>'+
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="3"><fill><patternFill patternType="none"/></fill>'+
+    '<fill><patternFill patternType="gray125"/></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF22424D"/></patternFill></fill></fills>'+
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="4">'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+            // 0 default
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>'+ // 1 wrap
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'+ // 2 header
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+ // 3 text format
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    '</Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const workbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="Pendientes" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+
+  const files=[
+    {name:'[Content_Types].xml',data:enc.encode(contentTypes)},
+    {name:'_rels/.rels',data:enc.encode(rels)},
+    {name:'xl/workbook.xml',data:enc.encode(workbook)},
+    {name:'xl/_rels/workbook.xml.rels',data:enc.encode(wbRels)},
+    {name:'xl/styles.xml',data:enc.encode(styles)},
+    {name:'xl/worksheets/sheet1.xml',data:enc.encode(sheet)},
+  ];
+  return zipStore(files);
+}
+
+/* ============================ IMPORTAR / RESET ========================== */
+function doImport(){
+  const inp=h('input',{type:'file',accept:'.json,application/json'});
+  inp.addEventListener('change',()=>{ const f=inp.files[0]; if(!f)return; const rd=new FileReader();
+    rd.onload=()=>{ try{ const data=JSON.parse(rd.result); const arr=Array.isArray(data)?data:(data.pendientes||[]);
+      if(!Array.isArray(arr)) throw 0; STATE.pendientes=arr.map(normalize); toast('Importados '+arr.length+' pendientes.','ok'); commit(); }
+      catch(e){ toast('JSON inválido.','err'); } };
+    rd.readAsText(f); });
+  inp.click();
+}
+function doReset(){ confirmDel('¿Reiniciar a los datos de muestra? Se perderán los cambios locales.',()=>{ STATE.pendientes=seedPendientes().map(normalize); toast('Datos reiniciados.','ok'); commit(); }); }
+
+/* ============================ RENDER ==================================== */
+function renderView(){
+  const view=document.getElementById('view'); view.innerHTML='';
+  if(ui.tab==='tabla') renderTabla(view);
+  else if(ui.tab==='tablero') renderTablero(view);
+  else if(ui.tab==='calendario') renderCalendario(view);
+  else if(ui.tab==='carga') renderCarga(view);
+}
+function render(){
+  renderKPIs(); renderRecordatorio();
+  [...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===ui.tab));
+  renderView();
+}
+
+/* ============================ EVENTOS ================================== */
+document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; ui.tab=b.dataset.tab; render(); });
+document.getElementById('btnNuevo').addEventListener('click',()=>openForm());
+document.getElementById('btnXlsx').addEventListener('click',()=>{ try{ const data=buildXLSX(); downloadBlob(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'pendientes_'+todayISO()+'.xlsx'); toast('Excel exportado.','ok'); }catch(err){ toast('Error al exportar Excel.','err'); console.error(err);} });
+document.getElementById('btnCsv').addEventListener('click',()=>{ downloadBlob(new Blob([buildCSV()],{type:'text/csv;charset=utf-8'}),'pendientes_'+todayISO()+'.csv'); toast('CSV exportado.','ok'); });
+document.getElementById('btnJson').addEventListener('click',()=>{ downloadBlob(new Blob([buildJSON()],{type:'application/json'}),'pendientes_'+todayISO()+'.json'); toast('JSON exportado.','ok'); });
+document.getElementById('btnImport').addEventListener('click',doImport);
+document.getElementById('btnReset').addEventListener('click',doReset);
+
+/* ============================ ARRANQUE ================================= */
+load();
+render();
+
+// Exponer para pruebas (no afecta el uso normal)
+window.__PEND__={ get STATE(){return STATE;}, ui, situacion, buildXLSX, buildCSV, buildJSON, filtrados, seedPendientes, normalize };
+</script>
+</body>
+</html>
