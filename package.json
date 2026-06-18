@@ -1,0 +1,12 @@
+{
+  "name": "mp2026-hhha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de Gestión MP 2026 (HHHA) — app local de un solo archivo para gestión y trazabilidad de equipos clínicos.",
+  "scripts": {
+    "build": "node build.js",
+    "test:logic": "node test/logic.test.js",
+    "test:ui": "node test/ui.smoke.js",
+    "test": "node test/logic.test.js && node build.js && node test/ui.smoke.js && node test/pendientes.smoke.js"
+  }
+}
